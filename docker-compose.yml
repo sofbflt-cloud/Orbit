@@ -1,0 +1,16 @@
+services:
+  orbit:
+    build: .
+    container_name: orbit-workspace
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      ORBIT_DATABASE: /app/data/orbit.sqlite3
+    volumes:
+      - orbit-data:/app/data
+
+volumes:
+  orbit-data:

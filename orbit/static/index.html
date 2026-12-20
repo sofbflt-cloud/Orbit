@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090c12">
+  <meta name="description" content="ORBIT is an intelligent workspace for thinking, building, creating, and collaborating.">
+  <title>ORBIT — Beyond Intelligence</title>
+  <link rel="icon" type="image/svg+xml" href="/static/orbit-mark.svg">
+  <link rel="manifest" href="/static/manifest.webmanifest">
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <div id="toast-region" class="toast-region" aria-live="polite"></div>
+
+  <section id="auth-screen" class="auth-screen hidden">
+    <div class="auth-art">
+      <div class="auth-orbit orbit-one"></div><div class="auth-orbit orbit-two"></div>
+      <div class="auth-core"><span>O</span></div>
+      <div class="auth-art-copy"><div class="eyebrow">INTELLIGENCE, IN MOTION</div><h1>One space.<br><em>Infinite direction.</em></h1><p>Bring your ideas, tools and team into one intelligent workspace.</p></div>
+      <div class="auth-foot">ORBIT / INDEPENDENT INTELLIGENCE WORKSPACE</div>
+    </div>
+    <div class="auth-panel">
+      <a class="brand auth-brand" href="#"><span class="brand-mark">◉</span><span>ORBIT</span></a>
+      <div class="auth-card">
+        <div class="eyebrow" id="auth-eyebrow">YOUR WORKSPACE AWAITS</div>
+        <h2 id="auth-title">Welcome back</h2>
+        <p id="auth-subtitle" class="muted">Sign in to continue to your workspace.</p>
+        <form id="auth-form" autocomplete="on">
+          <div id="auth-name-wrap" class="field hidden"><label for="auth-name">Full name</label><input id="auth-name" name="name" autocomplete="name" placeholder="Your name"></div>
+          <div class="field"><label for="auth-email">Email address</label><input id="auth-email" name="email" type="email" autocomplete="email" required placeholder="you@example.com"></div>
+          <div class="field"><label for="auth-password">Password</label><input id="auth-password" name="password" type="password" autocomplete="current-password" required minlength="10" placeholder="At least 10 characters"></div>
+          <button class="btn btn-primary btn-full" id="auth-submit" type="submit">Sign in <span>→</span></button>
+        </form>
+        <div class="auth-switch"><span id="auth-switch-copy">New to ORBIT?</span> <button class="link-button" id="auth-switch" type="button">Create an account</button></div>
+        <p class="auth-legal">By continuing, you agree to use ORBIT responsibly. Your workspace data belongs to you.</p>
+      </div>
+      <div class="auth-bottom"><span>© ORBIT Workspace</span><span>Built for what comes next.</span></div>
+    </div>
+  </section>
+
+  <div id="app-shell" class="app-shell hidden">
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-top">
+        <a class="brand" href="#dashboard" aria-label="ORBIT home"><span class="brand-mark">◉</span><span>ORBIT</span><sup>WORKSPACE</sup></a>
+        <button id="sidebar-close" class="icon-btn mobile-only" aria-label="Close menu">×</button>
+      </div>
+      <div class="workspace-switcher-wrap">
+        <button id="workspace-switcher" class="workspace-switcher"><span class="workspace-avatar">O</span><span class="workspace-label"><b id="workspace-name">My workspace</b><small>Workspace</small></span><span class="switch-chevron">⌄</span></button>
+        <div id="workspace-menu" class="workspace-menu hidden"></div>
+      </div>
+      <nav class="side-nav" aria-label="Main navigation">
+        <div class="nav-caption">WORKSPACE</div>
+        <a class="nav-item active" href="#dashboard" data-page="dashboard"><span class="nav-icon">⌂</span><span>Overview</span></a>
+        <a class="nav-item" href="#projects" data-page="projects"><span class="nav-icon">▦</span><span>Projects</span></a>
+        <a class="nav-item" href="#assistant" data-page="assistant"><span class="nav-icon">✳</span><span>AI Assistant</span><span class="nav-pill">AI</span></a>
+        <a class="nav-item" href="#studio" data-page="studio"><span class="nav-icon">✧</span><span>Studio</span></a>
+        <a class="nav-item" href="#code" data-page="code"><span class="nav-icon">‹›</span><span>Code & GitHub</span></a>
+        <a class="nav-item" href="#mind" data-page="mind"><span class="nav-icon">▤</span><span>Mind</span></a>
+        <div class="nav-caption nav-caption-spaced">INTELLIGENCE</div>
+        <a class="nav-item" href="#agents" data-page="agents"><span class="nav-icon">◇</span><span>AI Agents</span></a>
+        <a class="nav-item" href="#automations" data-page="automations"><span class="nav-icon">⤳</span><span>Automations</span></a>
+        <a class="nav-item" href="#labs" data-page="labs"><span class="nav-icon">⌬</span><span>Labs</span><span class="nav-dot"></span></a>
+        <div class="nav-caption nav-caption-spaced">COLLABORATION</div>
+        <a class="nav-item" href="#teams" data-page="teams"><span class="nav-icon">♧</span><span>Teams</span></a>
+        <a class="nav-item" href="#connect" data-page="connect"><span class="nav-icon">⌘</span><span>Connect</span></a>
+      </nav>
+      <div class="sidebar-bottom">
+        <a class="nav-item" href="#settings" data-page="settings"><span class="nav-icon">⚙</span><span>Settings</span></a>
+        <div class="sidebar-user"><div class="user-avatar" id="user-avatar">U</div><div class="user-meta"><b id="user-name">Your name</b><small id="user-email">you@example.com</small></div><button id="logout-btn" class="icon-btn logout-btn" title="Sign out">↗</button></div>
+        <div class="sidebar-version"><span class="status-led"></span> All systems operational <span>v1.0</span></div>
+      </div>
+    </aside>
+
+    <main class="main-panel">
+      <header class="topbar">
+        <div class="topbar-left"><button id="mobile-menu" class="icon-btn mobile-only" aria-label="Open menu">☰</button><div class="breadcrumbs"><span>ORBIT</span><b>/</b><strong id="current-section">Overview</strong></div></div>
+        <div class="topbar-actions">
+          <div class="global-search"><span>⌕</span><input id="global-search" type="search" placeholder="Search your workspace…" aria-label="Search workspace"><kbd>⌘ K</kbd></div>
+          <button id="language-toggle" class="top-action" title="Change language">EN</button>
+          <button id="theme-toggle" class="top-action" title="Toggle theme">◐</button>
+          <button id="profile-button" class="top-avatar" title="Account">U</button>
+        </div>
+      </header>
+      <div id="search-results" class="search-results hidden"></div>
+      <section id="page-content" class="page-content" tabindex="-1"></section>
+      <footer class="app-footer"><span>ORBIT <b>·</b> Beyond Intelligence</span><span>Independent workspace platform</span></footer>
+    </main>
+  </div>
+
+  <div id="modal-root"></div>
+  <noscript><div class="noscript">ORBIT needs JavaScript enabled to run this workspace.</div></noscript>
+</body>
+</html>

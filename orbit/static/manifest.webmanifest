@@ -1,0 +1,10 @@
+{
+  "name": "ORBIT Workspace",
+  "short_name": "ORBIT",
+  "description": "An intelligent workspace for thinking, building, creating and collaborating.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#090c12",
+  "theme_color": "#090c12",
+  "icons": [{"src":"/static/orbit-mark.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}
