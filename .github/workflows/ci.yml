@@ -152,6 +152,14 @@ jobs:
           retention-days: 30
           compression-level: 0
 
+      - name: Log in to GitHub Container Registry
+        if: ${{ github.event_name != 'pull_request' }}
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Publish image to GitHub Container Registry
         id: publish-ghcr
         if: ${{ github.event_name != 'pull_request' }}
@@ -178,10 +186,10 @@ jobs:
             echo "## ORBIT build result"
             echo
             echo "- Source tests: completed before packaging."
-            echo "- Docker image: built for `linux/amd64` and verified locally."
+            echo '- Docker image: built for linux/amd64 and verified locally.'
             echo "- Source bundle and Docker image TAR: uploaded as this run's artifact."
             if [ "$GHCR_OUTCOME" = "success" ]; then
-              echo "- Container registry: `ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/orbit:latest`"
+              printf -- '- Container registry: ghcr.io/%s/orbit:latest\\n' "${GITHUB_REPOSITORY_OWNER,,}"
             elif [ "$GHCR_OUTCOME" = "failure" ]; then
               echo "- Container registry push was not accepted; use the Docker TAR artifact instead."
             else
