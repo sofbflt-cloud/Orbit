@@ -1,0 +1,190 @@
+name: ORBIT — Build and Verify
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  packages: write
+
+concurrency:
+  group: orbit-build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Test, package and build Docker image
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+
+      # The first bootstrap commit stores the original compressed source in
+      # four text fragments. This step restores the real project tree, checks
+      # the archive checksum, removes the fragments and commits the real files
+      # to main. Later runs skip this step because source files already exist.
+      - name: Restore full ORBIT source into the repository
+        if: ${{ hashFiles('ORBIT_SOURCE.part01.b64') != '' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+        shell: bash
+        env:
+          ARCHIVE_SHA256: 85b4facc52ccafc17bf5f06b778851b1b242ac3af0151dbff17b410da754c584
+        run: |
+          set -euo pipefail
+
+          cp .github/workflows/ci.yml "$RUNNER_TEMP/orbit-ci.yml"
+          cat ORBIT_SOURCE.part01.b64 ORBIT_SOURCE.part02.b64 ORBIT_SOURCE.part03.b64 ORBIT_SOURCE.part04.b64 \
+            | base64 --decode > "$RUNNER_TEMP/ORBIT_SOURCE.tar.gz"
+
+          echo "$ARCHIVE_SHA256  $RUNNER_TEMP/ORBIT_SOURCE.tar.gz" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/orbit-source"
+          tar -xzf "$RUNNER_TEMP/ORBIT_SOURCE.tar.gz" -C "$RUNNER_TEMP/orbit-source"
+
+          cp -a "$RUNNER_TEMP/orbit-source/." .
+          mkdir -p .github/workflows
+          cp "$RUNNER_TEMP/orbit-ci.yml" .github/workflows/ci.yml
+          rm -f ORBIT_SOURCE.part01.b64 ORBIT_SOURCE.part02.b64 ORBIT_SOURCE.part03.b64 ORBIT_SOURCE.part04.b64
+
+          cat > SOURCE_ARCHIVE.md <<'EOF'
+          # ORBIT source archive
+
+          The full application source is stored directly in this repository.
+          The GitHub Actions workflow validates the code, runs the test suite,
+          builds the Docker image and uploads downloadable build artifacts.
+
+          ## Local run
+
+          See [README.md](README.md) for installation, configuration, Docker,
+          security and integration instructions.
+
+          ## Rebuild
+
+          Open the repository's **Actions** tab and run **ORBIT — Build and Verify**,
+          or push a commit to the `main` branch.
+          EOF
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: materialize complete ORBIT v1.0.0 source"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Compile Python source
+        run: python -m compileall -q orbit wsgi.py tests
+
+      - name: Run application tests
+        env:
+          ORBIT_ENV: development
+          ORBIT_DATABASE: ${{ runner.temp }}/orbit-ci.sqlite3
+        run: python -m unittest discover -s tests -v
+
+      - name: Check JavaScript syntax
+        run: node --check orbit/static/app.js
+
+      - name: Check required release files
+        run: |
+          test -s orbit/app.py
+          test -s orbit/static/index.html
+          test -s orbit/static/styles.css
+          test -s orbit/static/app.js
+          test -s Dockerfile
+          test -s docker-compose.yml
+          test -s README.md
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Build portable Docker image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: ./Dockerfile
+          platforms: linux/amd64
+          tags: orbit-workspace:ci
+          push: false
+          outputs: type=docker,dest=/tmp/orbit-image.tar
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Verify built Docker image
+        run: |
+          docker load --input /tmp/orbit-image.tar
+          docker image inspect orbit-workspace:ci --format '{{.Os}}/{{.Architecture}}'
+
+      - name: Package complete source
+        run: |
+          zip -qr "ORBIT-${GITHUB_SHA}.zip" . \
+            -x "./.git/*" "./.env" "./.venv/*" "./venv/*" "./data/*" "./__pycache__/*" "./**/__pycache__/*"
+
+      - name: Upload source and Docker build artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: ORBIT-build-${{ github.sha }}
+          path: |
+            ORBIT-${{ github.sha }}.zip
+            /tmp/orbit-image.tar
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
+
+      - name: Publish image to GitHub Container Registry
+        id: publish-ghcr
+        if: ${{ github.event_name != 'pull_request' }}
+        continue-on-error: true
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: ./Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/orbit:latest
+            ghcr.io/${{ github.repository_owner }}/orbit:sha-${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Write build summary
+        if: always()
+        shell: bash
+        env:
+          GHCR_OUTCOME: ${{ steps.publish-ghcr.outcome }}
+        run: |
+          {
+            echo "## ORBIT build result"
+            echo
+            echo "- Source tests: completed before packaging."
+            echo "- Docker image: built for `linux/amd64` and verified locally."
+            echo "- Source bundle and Docker image TAR: uploaded as this run's artifact."
+            if [ "$GHCR_OUTCOME" = "success" ]; then
+              echo "- Container registry: `ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/orbit:latest`"
+            elif [ "$GHCR_OUTCOME" = "failure" ]; then
+              echo "- Container registry push was not accepted; use the Docker TAR artifact instead."
+            else
+              echo "- Container registry publish: skipped."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
