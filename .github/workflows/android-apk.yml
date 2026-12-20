@@ -11,7 +11,7 @@ permissions:
 
 concurrency:
   group: orbit-android-apk
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   android:
