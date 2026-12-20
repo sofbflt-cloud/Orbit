@@ -64,7 +64,7 @@ def syncOrbitWebAssets = tasks.register("syncOrbitWebAssets", Copy) {
 }
 
 // Ensure generated Python and web resources exist before their merge tasks run.
-tasks.matching { it.name.endsWith("PythonSources") }.configureEach {
+tasks.matching { it.name.startsWith("merge") && it.name.endsWith("PythonSources") }.configureEach {
     dependsOn(syncOrbitPythonSources)
 }
 tasks.matching { it.name.startsWith("merge") && it.name.endsWith("Assets") }.configureEach {
