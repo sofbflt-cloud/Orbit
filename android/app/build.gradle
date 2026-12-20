@@ -1,0 +1,64 @@
+plugins {
+    id "com.android.application"
+    id "com.chaquo.python"
+}
+
+android {
+    namespace "com.orbit.workspace"
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "com.orbit.workspace"
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName "1.0.0"
+
+        ndk {
+            abiFilters "arm64-v8a", "x86_64"
+        }
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix ""
+            versionNameSuffix ""
+        }
+        release {
+            minifyEnabled false
+        }
+    }
+
+    sourceSets {
+        main {
+            // Include the existing Flask package directly from the repository.
+            python.srcDir("../../")
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+chaquopy {
+    defaultConfig {
+        version = "3.12"
+        pip {
+            install("Flask==3.1.2")
+            install("requests==2.32.5")
+            // Chaquopy's Android-compatible wheel; keep this pinned for reproducible builds.
+            install("cryptography==42.0.8")
+        }
+    }
+}
+
+// Copy the exact web UI from the existing Flask app into Android assets.
+tasks.register("syncOrbitWebAssets", Copy) {
+    from("../../orbit/static")
+    into("src/main/assets/orbit/static")
+}
+tasks.named("preBuild").configure {
+    dependsOn("syncOrbitWebAssets")
+}
