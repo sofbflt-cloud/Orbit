@@ -46,19 +46,27 @@ chaquopy {
             install("cryptography==42.0.8")
         }
     }
-    sourceSets {
-        main {
-            // Include the existing Flask package directly from the repository.
-            srcDir("../../")
-        }
+}
+
+// Copy only the real Flask package into Chaquopy's standard Python source folder.
+// This avoids adding Gradle's own output directories to the Python source set.
+def syncOrbitPythonSources = tasks.register("syncOrbitPythonSources", Copy) {
+    from("../../orbit") {
+        include "**/*.py"
     }
+    into("src/main/python/orbit")
 }
 
 // Copy the exact web UI from the existing Flask app into Android assets.
-tasks.register("syncOrbitWebAssets", Copy) {
+def syncOrbitWebAssets = tasks.register("syncOrbitWebAssets", Copy) {
     from("../../orbit/static")
     into("src/main/assets/orbit/static")
 }
-tasks.named("preBuild").configure {
-    dependsOn("syncOrbitWebAssets")
+
+// Ensure generated Python and web resources exist before their merge tasks run.
+tasks.matching { it.name.endsWith("PythonSources") }.configureEach {
+    dependsOn(syncOrbitPythonSources)
+}
+tasks.matching { it.name.startsWith("merge") && it.name.endsWith("Assets") }.configureEach {
+    dependsOn(syncOrbitWebAssets)
 }
