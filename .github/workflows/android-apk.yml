@@ -1,0 +1,93 @@
+name: ORBIT — Android APK
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: orbit-android-apk
+  cancel-in-progress: false
+
+jobs:
+  android:
+    name: Build installable Android APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK components
+        run: |
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          yes | sdkmanager --licenses
+
+      - name: Install Gradle 8.13
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL https://services.gradle.org/distributions/gradle-8.13-bin.zip -o "$RUNNER_TEMP/gradle.zip"
+          unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/gradle-8.13/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/gradle-8.13/bin/gradle" --version
+
+      - name: Build universal debug APK
+        run: gradle --no-daemon --stacktrace -p android clean assembleDebug
+
+      - name: Verify APK signature and package
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -E "package: name='com.orbit.workspace'|application-label:'ORBIT'"
+          cp "$APK" android/app/build/outputs/apk/debug/ORBIT-android.apk
+          sha256sum android/app/build/outputs/apk/debug/ORBIT-android.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ORBIT-Android-APK
+          path: android/app/build/outputs/apk/debug/ORBIT-android.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Update rolling Android download tag
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -f android-latest "$GITHUB_SHA"
+          git push origin refs/tags/android-latest --force
+
+      - name: Publish direct APK download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-latest
+          name: ORBIT Android — Latest build
+          body: |
+            Automatically built ORBIT Android APK.
+
+            Install the APK on Android 7.0 or later. The app contains the Flask backend,
+            the web interface, and a private local SQLite database.
+            AI and GitHub integrations require the user's own credentials in Settings.
+          prerelease: true
+          make_latest: false
+          files: android/app/build/outputs/apk/debug/ORBIT-android.apk
+          fail_on_unmatched_files: true
