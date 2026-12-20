@@ -45,48 +45,48 @@
     <aside id="sidebar" class="sidebar">
       <div class="sidebar-top">
         <a class="brand" href="#dashboard" aria-label="ORBIT home"><span class="brand-mark">◉</span><span>ORBIT</span><sup>WORKSPACE</sup></a>
-        <button id="sidebar-close" class="icon-btn mobile-only" aria-label="Close menu">×</button>
+        <button id="sidebar-close" class="icon-btn mobile-only" aria-label="Close menu" data-i18n-aria="close_menu">×</button>
       </div>
       <div class="workspace-switcher-wrap">
-        <button id="workspace-switcher" class="workspace-switcher"><span class="workspace-avatar">O</span><span class="workspace-label"><b id="workspace-name">My workspace</b><small>Workspace</small></span><span class="switch-chevron">⌄</span></button>
+        <button id="workspace-switcher" class="workspace-switcher"><span class="workspace-avatar">O</span><span class="workspace-label"><b id="workspace-name">My workspace</b><small data-i18n="workspace">Workspace</small></span><span class="switch-chevron">⌄</span></button>
         <div id="workspace-menu" class="workspace-menu hidden"></div>
       </div>
       <nav class="side-nav" aria-label="Main navigation">
-        <div class="nav-caption">WORKSPACE</div>
-        <a class="nav-item active" href="#dashboard" data-page="dashboard"><span class="nav-icon">⌂</span><span>Overview</span></a>
-        <a class="nav-item" href="#projects" data-page="projects"><span class="nav-icon">▦</span><span>Projects</span></a>
-        <a class="nav-item" href="#assistant" data-page="assistant"><span class="nav-icon">✳</span><span>AI Assistant</span><span class="nav-pill">AI</span></a>
-        <a class="nav-item" href="#studio" data-page="studio"><span class="nav-icon">✧</span><span>Studio</span></a>
-        <a class="nav-item" href="#code" data-page="code"><span class="nav-icon">‹›</span><span>Code & GitHub</span></a>
-        <a class="nav-item" href="#mind" data-page="mind"><span class="nav-icon">▤</span><span>Mind</span></a>
-        <div class="nav-caption nav-caption-spaced">INTELLIGENCE</div>
-        <a class="nav-item" href="#agents" data-page="agents"><span class="nav-icon">◇</span><span>AI Agents</span></a>
-        <a class="nav-item" href="#automations" data-page="automations"><span class="nav-icon">⤳</span><span>Automations</span></a>
-        <a class="nav-item" href="#labs" data-page="labs"><span class="nav-icon">⌬</span><span>Labs</span><span class="nav-dot"></span></a>
-        <div class="nav-caption nav-caption-spaced">COLLABORATION</div>
-        <a class="nav-item" href="#teams" data-page="teams"><span class="nav-icon">♧</span><span>Teams</span></a>
-        <a class="nav-item" href="#connect" data-page="connect"><span class="nav-icon">⌘</span><span>Connect</span></a>
+        <div class="nav-caption" data-i18n="nav_workspace">WORKSPACE</div>
+        <a class="nav-item active" href="#dashboard" data-page="dashboard"><span class="nav-icon">⌂</span><span data-i18n="nav_overview">Overview</span></a>
+        <a class="nav-item" href="#projects" data-page="projects"><span class="nav-icon">▦</span><span data-i18n="nav_projects">Projects</span></a>
+        <a class="nav-item" href="#assistant" data-page="assistant"><span class="nav-icon">✳</span><span data-i18n="nav_assistant">AI Assistant</span><span class="nav-pill">AI</span></a>
+        <a class="nav-item" href="#studio" data-page="studio"><span class="nav-icon">✧</span><span data-i18n="nav_studio">Studio</span></a>
+        <a class="nav-item" href="#code" data-page="code"><span class="nav-icon">‹›</span><span data-i18n="nav_code">Code & GitHub</span></a>
+        <a class="nav-item" href="#mind" data-page="mind"><span class="nav-icon">▤</span><span data-i18n="nav_mind">Mind</span></a>
+        <div class="nav-caption nav-caption-spaced" data-i18n="nav_intelligence">INTELLIGENCE</div>
+        <a class="nav-item" href="#agents" data-page="agents"><span class="nav-icon">◇</span><span data-i18n="nav_agents">AI Agents</span></a>
+        <a class="nav-item" href="#automations" data-page="automations"><span class="nav-icon">⤳</span><span data-i18n="nav_automations">Automations</span></a>
+        <a class="nav-item" href="#labs" data-page="labs"><span class="nav-icon">⌬</span><span data-i18n="nav_labs">Labs</span><span class="nav-dot"></span></a>
+        <div class="nav-caption nav-caption-spaced" data-i18n="nav_collaboration">COLLABORATION</div>
+        <a class="nav-item" href="#teams" data-page="teams"><span class="nav-icon">♧</span><span data-i18n="nav_teams">Teams</span></a>
+        <a class="nav-item" href="#connect" data-page="connect"><span class="nav-icon">⌘</span><span data-i18n="nav_connect">Connect</span></a>
       </nav>
       <div class="sidebar-bottom">
-        <a class="nav-item" href="#settings" data-page="settings"><span class="nav-icon">⚙</span><span>Settings</span></a>
-        <div class="sidebar-user"><div class="user-avatar" id="user-avatar">U</div><div class="user-meta"><b id="user-name">Your name</b><small id="user-email">you@example.com</small></div><button id="logout-btn" class="icon-btn logout-btn" title="Sign out">↗</button></div>
-        <div class="sidebar-version"><span class="status-led"></span> All systems operational <span>v1.0</span></div>
+        <a class="nav-item" href="#settings" data-page="settings"><span class="nav-icon">⚙</span><span data-i18n="nav_settings">Settings</span></a>
+        <div class="sidebar-user"><div class="user-avatar" id="user-avatar">U</div><div class="user-meta"><b id="user-name">Your name</b><small id="user-email">you@example.com</small></div><button id="logout-btn" class="icon-btn logout-btn" title="Sign out" data-i18n-title="sign_out">↗</button></div>
+        <div class="sidebar-version"><span class="status-led"></span> <span data-i18n="system_status">All systems operational</span> <span>v1.0</span></div>
       </div>
     </aside>
 
     <main class="main-panel">
       <header class="topbar">
-        <div class="topbar-left"><button id="mobile-menu" class="icon-btn mobile-only" aria-label="Open menu">☰</button><div class="breadcrumbs"><span>ORBIT</span><b>/</b><strong id="current-section">Overview</strong></div></div>
+        <div class="topbar-left"><button id="mobile-menu" class="icon-btn mobile-only" aria-label="Open menu" data-i18n-aria="open_menu">☰</button><div class="breadcrumbs"><span>ORBIT</span><b>/</b><strong id="current-section">Overview</strong></div></div>
         <div class="topbar-actions">
-          <div class="global-search"><span>⌕</span><input id="global-search" type="search" placeholder="Search your workspace…" aria-label="Search workspace"><kbd>⌘ K</kbd></div>
-          <button id="language-toggle" class="top-action" title="Change language">EN</button>
-          <button id="theme-toggle" class="top-action" title="Toggle theme">◐</button>
-          <button id="profile-button" class="top-avatar" title="Account">U</button>
+          <div class="global-search"><span>⌕</span><input id="global-search" type="search" placeholder="Search your workspace…" aria-label="Search workspace" data-i18n-placeholder="search_placeholder" data-i18n-aria="search_label"><kbd>⌘ K</kbd></div>
+          <button id="language-toggle" class="top-action" title="Change language" data-i18n-title="change_language">EN</button>
+          <button id="theme-toggle" class="top-action" title="Toggle theme" data-i18n-title="toggle_theme">◐</button>
+          <button id="profile-button" class="top-avatar" title="Account" data-i18n-title="account">U</button>
         </div>
       </header>
       <div id="search-results" class="search-results hidden"></div>
       <section id="page-content" class="page-content" tabindex="-1"></section>
-      <footer class="app-footer"><span>ORBIT <b>·</b> Beyond Intelligence</span><span>Independent workspace platform</span></footer>
+      <footer class="app-footer"><span>ORBIT <b>·</b> <span data-i18n="footer_tagline">Beyond Intelligence</span></span><span data-i18n="footer_description">Independent workspace platform</span></footer>
     </main>
   </div>
 
