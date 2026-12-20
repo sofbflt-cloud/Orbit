@@ -139,8 +139,69 @@
   async function renderDashboard() {
     const data = await api('/api/dashboard');
     const projects = data.projects || [];
+    const counts = data.counts || {};
+    const guideText = state.language === 'ar' ? {
+      eyebrow: 'دليل البداية',
+      title: 'كل عملك المهم يبدأ من مساحة واحدة',
+      description: 'ابدأ بمشروع، احفظ أفكارك في الملاحظات، ثم اربط خدماتك عندما تحتاج إليها.',
+      projectTitle: 'أنشئ مشروعك',
+      projectDescription: 'قسّم هدفك إلى مهام وتابع التقدم بوضوح.',
+      projectAction: 'إنشاء مشروع',
+      noteTitle: 'احفظ أفكارك',
+      noteDescription: 'احتفظ بالملاحظات والقرارات لتجدها وقت الحاجة.',
+      noteAction: 'إضافة ملاحظة',
+      settingsTitle: 'جهّز أدواتك',
+      settingsDescription: 'اربط مزود الذكاء الاصطناعي أو GitHub بشكل اختياري.',
+      settingsAction: 'فتح الإعدادات',
+      complete: 'مكتمل'
+    } : {
+      eyebrow: 'GETTING STARTED',
+      title: 'Everything important starts in one workspace',
+      description: 'Create a project, keep useful ideas in notes, then connect services whenever you need them.',
+      projectTitle: 'Create a project',
+      projectDescription: 'Turn a goal into tasks and track progress clearly.',
+      projectAction: 'Create project',
+      noteTitle: 'Capture your ideas',
+      noteDescription: 'Keep decisions and useful context easy to find.',
+      noteAction: 'Add a note',
+      settingsTitle: 'Set up your tools',
+      settingsDescription: 'Optionally connect an AI provider or GitHub.',
+      settingsAction: 'Open settings',
+      complete: 'Completed'
+    };
+    const projectReady = Number(counts.projects || 0) > 0;
+    const noteReady = Number(counts.notes || 0) > 0;
+    const guideMarkup = (!projectReady || !noteReady) ? `
+      <section class="getting-started panel" aria-labelledby="getting-started-title">
+        <div class="getting-started-copy">
+          <div class="eyebrow">${guideText.eyebrow}</div>
+          <h2 id="getting-started-title">${guideText.title}</h2>
+          <p>${guideText.description}</p>
+        </div>
+        <div class="guide-steps">
+          <article class="guide-step ${projectReady ? 'done' : ''}">
+            <span class="guide-step-number">01</span>
+            <b>${guideText.projectTitle}</b>
+            <p>${guideText.projectDescription}</p>
+            ${projectReady ? `<span class="guide-complete">✓ ${guideText.complete}</span>` : `<button type="button" data-action="new-project">${guideText.projectAction} →</button>`}
+          </article>
+          <article class="guide-step ${noteReady ? 'done' : ''}">
+            <span class="guide-step-number">02</span>
+            <b>${guideText.noteTitle}</b>
+            <p>${guideText.noteDescription}</p>
+            ${noteReady ? `<span class="guide-complete">✓ ${guideText.complete}</span>` : `<button type="button" data-action="new-note">${guideText.noteAction} →</button>`}
+          </article>
+          <article class="guide-step">
+            <span class="guide-step-number">03</span>
+            <b>${guideText.settingsTitle}</b>
+            <p>${guideText.settingsDescription}</p>
+            <a href="#settings">${guideText.settingsAction} →</a>
+          </article>
+        </div>
+      </section>` : '';
     $('#page-content').innerHTML = `${head('YOUR COMMAND CENTER',t('welcome') + ', ' + state.user.display_name.split(' ')[0],t('subtitle'),`<button class="btn btn-primary" data-action="new-project">＋ ${t('newProject')}</button>`)}
-      <div class="grid stats-grid">${stat(t('projects'),data.counts.projects,'▦','Across this workspace')}${stat(t('notes'),data.counts.notes,'▤','Ideas captured')}${stat(t('automationsCount'),data.counts.automations,'⤳','Ready to run')}${stat(t('openTasks'),data.counts.tasks_open,'◷','Across all projects')}</div>
+      <div class="grid stats-grid">${stat(t('projects'),counts.projects,'▦','Across this workspace')}${stat(t('notes'),counts.notes,'▤','Ideas captured')}${stat(t('automationsCount'),counts.automations,'⤳','Ready to run')}${stat(t('openTasks'),counts.tasks_open,'◷','Across all projects')}</div>
+      ${guideMarkup}
       <div class="grid dashboard-grid"><div><div class="section-row"><h3>${t('recentProjects')}</h3><a href="#projects" data-nav="projects">${t('viewAll')} →</a></div><div class="project-list">${projects.length ? projects.map(projectRow).join('') : empty('◈',t('noProjects'),t('noProjectsDesc'),`<button class="btn btn-primary btn-sm" data-action="new-project">＋ ${t('newProject')}</button>`)}</div>
       <div class="section-row"><h3>Latest notes</h3><a href="#mind">${t('viewAll')} →</a></div><div class="panel"><div class="activity-list">${data.notes?.length ? data.notes.map(n=>`<div class="activity-item"><span class="activity-point"></span><div><b>${escapeHTML(n.title)}</b><small>Updated ${shortDate(n.updated_at)}</small></div></div>`).join('') : `<div class="muted" style="font-size:10px">Your saved ideas will appear here.</div>`}</div></div></div>
       <div><div class="section-row"><h3>${t('quickActions')}</h3></div><div class="panel"><div class="quick-actions"><button class="quick-action" data-action="new-project"><span>▦</span><b>${t('newProject')}</b><small>Organize a new idea</small></button><button class="quick-action" data-action="new-note"><span>▤</span><b>${t('newNote')}</b><small>Capture a thought</small></button><button class="quick-action" data-action="go-assistant"><span>✳</span><b>${t('askOrbit')}</b><small>Think it through</small></button><button class="quick-action" data-action="go-studio"><span>✧</span><b>${t('createPlan')}</b><small>Turn intent into action</small></button></div></div>
