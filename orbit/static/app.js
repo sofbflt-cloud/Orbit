@@ -44,7 +44,57 @@
   function showAuth() { $('#app-shell').classList.add('hidden'); $('#auth-screen').classList.remove('hidden'); }
   function showApp() { $('#auth-screen').classList.add('hidden'); $('#app-shell').classList.remove('hidden'); }
   function applyTheme() { document.body.classList.toggle('light', state.theme === 'light'); }
-  function applyLanguage() { document.documentElement.lang = state.language; document.documentElement.dir = state.language === 'ar' ? 'rtl' : 'ltr'; $('#language-toggle').textContent = state.language.toUpperCase(); }
+  function applyLanguage() {
+    const language = state.language === 'ar' ? 'ar' : 'en';
+    document.documentElement.lang = language;
+    document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';
+
+    const labels = {
+      en: {
+        workspace: 'Workspace', nav_workspace: 'WORKSPACE', nav_overview: 'Overview',
+        nav_projects: 'Projects', nav_assistant: 'AI Assistant', nav_studio: 'Studio',
+        nav_code: 'Code & GitHub', nav_mind: 'Mind', nav_intelligence: 'INTELLIGENCE',
+        nav_agents: 'AI Agents', nav_automations: 'Automations', nav_labs: 'Labs',
+        nav_collaboration: 'COLLABORATION', nav_teams: 'Teams', nav_connect: 'Connect',
+        nav_settings: 'Settings', system_status: 'All systems operational',
+        search_placeholder: 'Search your workspace…', search_label: 'Search workspace',
+        sign_out: 'Sign out', change_language: 'Change language', toggle_theme: 'Toggle theme',
+        account: 'Account', open_menu: 'Open menu', close_menu: 'Close menu',
+        footer_tagline: 'Beyond Intelligence', footer_description: 'Independent workspace platform'
+      },
+      ar: {
+        workspace: 'مساحة العمل', nav_workspace: 'مساحة العمل', nav_overview: 'نظرة عامة',
+        nav_projects: 'المشاريع', nav_assistant: 'المساعد الذكي', nav_studio: 'الاستوديو',
+        nav_code: 'البرمجة وGitHub', nav_mind: 'الملاحظات والمعرفة', nav_intelligence: 'الذكاء',
+        nav_agents: 'الوكلاء الذكيون', nav_automations: 'الأتمتة', nav_labs: 'المختبر',
+        nav_collaboration: 'التعاون', nav_teams: 'الفِرق', nav_connect: 'التكاملات',
+        nav_settings: 'الإعدادات', system_status: 'جميع الأنظمة تعمل',
+        search_placeholder: 'ابحث في مساحة عملك…', search_label: 'البحث في مساحة العمل',
+        sign_out: 'تسجيل الخروج', change_language: 'تغيير اللغة', toggle_theme: 'تغيير المظهر',
+        account: 'الحساب', open_menu: 'فتح القائمة', close_menu: 'إغلاق القائمة',
+        footer_tagline: 'ما وراء الذكاء', footer_description: 'منصة مساحة عمل مستقلة'
+      }
+    }[language];
+
+    document.querySelectorAll('[data-i18n]').forEach(element => {
+      const key = element.dataset.i18n;
+      if (labels[key]) element.textContent = labels[key];
+    });
+    document.querySelectorAll('[data-i18n-placeholder]').forEach(element => {
+      const key = element.dataset.i18nPlaceholder;
+      if (labels[key]) element.setAttribute('placeholder', labels[key]);
+    });
+    document.querySelectorAll('[data-i18n-title]').forEach(element => {
+      const key = element.dataset.i18nTitle;
+      if (labels[key]) element.setAttribute('title', labels[key]);
+    });
+    document.querySelectorAll('[data-i18n-aria]').forEach(element => {
+      const key = element.dataset.i18nAria;
+      if (labels[key]) element.setAttribute('aria-label', labels[key]);
+    });
+
+    $('#language-toggle').textContent = language.toUpperCase();
+  }
 
   async function boot() {
     applyTheme(); applyLanguage();
