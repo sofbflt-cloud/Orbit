@@ -29,7 +29,7 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-body[dir="rtl"],
+html[dir="rtl"] body,
 html[lang="ar"] body {
   font-family: "Noto Sans Arabic", "Noto Kufi Arabic", "Noto Naskh Arabic",
     "Segoe UI", Tahoma, system-ui, sans-serif;
@@ -133,7 +133,7 @@ body.light .sidebar {
   box-shadow: inset 3px 0 0 var(--orbit-green);
 }
 
-body[dir="rtl"] .nav-item.active {
+html[dir="rtl"] body .nav-item.active {
   box-shadow: inset -3px 0 0 var(--orbit-green);
 }
 
@@ -836,43 +836,43 @@ textarea::placeholder {
 }
 
 /* Direction-aware layout */
-body[dir="rtl"] .page-head,
-body[dir="rtl"] .panel-heading,
-body[dir="rtl"] .section-row {
+html[dir="rtl"] body .page-head,
+html[dir="rtl"] body .panel-heading,
+html[dir="rtl"] body .section-row {
   text-align: right;
 }
 
-body[dir="rtl"] .quick-action {
+html[dir="rtl"] body .quick-action {
   text-align: right;
 }
 
-body[dir="rtl"] .project-row-main {
+html[dir="rtl"] body .project-row-main {
   text-align: right;
 }
 
-body[dir="rtl"] .field label {
+html[dir="rtl"] body .field label {
   text-align: right;
 }
 
-body[dir="rtl"] .auth-card {
+html[dir="rtl"] body .auth-card {
   text-align: right;
 }
 
-body[dir="rtl"] .auth-switch,
-body[dir="rtl"] .auth-legal {
+html[dir="rtl"] body .auth-switch,
+html[dir="rtl"] body .auth-legal {
   text-align: center;
 }
 
-body[dir="rtl"] .getting-started {
+html[dir="rtl"] body .getting-started {
   text-align: right;
 }
 
-body[dir="rtl"] .guide-step a,
-body[dir="rtl"] .guide-step button {
+html[dir="rtl"] body .guide-step a,
+html[dir="rtl"] body .guide-step button {
   text-align: right;
 }
 
-body[dir="rtl"] .page-kicker {
+html[dir="rtl"] body .page-kicker {
   letter-spacing: 0;
 }
 
@@ -1038,11 +1038,11 @@ body[dir="rtl"] .page-kicker {
     font-size: 30px;
   }
 
-  body[dir="rtl"] .page-head {
+  html[dir="rtl"] body .page-head {
     align-items: stretch;
   }
 
-  body[dir="rtl"] .page-head > .btn {
+  html[dir="rtl"] body .page-head > .btn {
     align-self: stretch;
   }
 }
@@ -1056,4 +1056,13 @@ body[dir="rtl"] .page-kicker {
     animation-iteration-count: 1 !important;
     transition-duration: .01ms !important;
   }
+}
+
+.guide-complete {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--good, #68d7a6);
+  font-size: 11px;
+  font-weight: 850;
 }
