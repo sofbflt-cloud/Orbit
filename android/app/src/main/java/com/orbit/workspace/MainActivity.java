@@ -120,22 +120,52 @@ public class MainActivity extends Activity {
     }
 
     private void copyAssetFolder(String assetPath, File destination) throws Exception {
-        if (!destination.exists() && !destination.mkdirs()) {
-            throw new IllegalStateException("Unable to create app storage.");
-        }
-        String[] children = getAssets().list(assetPath);
-        if (children == null || children.length == 0) {
-            try (java.io.InputStream input = getAssets().open(assetPath);
-                 java.io.FileOutputStream output = new java.io.FileOutputStream(destination)) {
+        // Try opening the path as a file first. AssetManager.list() alone is
+        // ambiguous for empty directories and can otherwise leave a directory
+        // where a file (for example app.js) must be written on a retry.
+        try (java.io.InputStream input = getAssets().open(assetPath)) {
+            if (destination.isDirectory()) {
+                deleteRecursively(destination);
+            }
+            File parent = destination.getParentFile();
+            if (parent != null && !parent.exists() && !parent.mkdirs()) {
+                throw new IllegalStateException("Unable to create app storage.");
+            }
+            try (java.io.FileOutputStream output = new java.io.FileOutputStream(destination)) {
                 byte[] buffer = new byte[8192];
                 int count;
                 while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
             }
             return;
+        } catch (java.io.FileNotFoundException notAFile) {
+            // A directory cannot be opened as a stream; enumerate its children.
+        }
+
+        if (destination.exists() && !destination.isDirectory()) {
+            if (!destination.delete()) {
+                throw new IllegalStateException("Unable to replace asset path: " + destination);
+            }
+        }
+        if (!destination.exists() && !destination.mkdirs()) {
+            throw new IllegalStateException("Unable to create app storage: " + destination);
+        }
+
+        String[] children = getAssets().list(assetPath);
+        if (children == null || children.length == 0) {
+            throw new java.io.FileNotFoundException("Missing packaged asset: " + assetPath);
         }
         for (String child : children) {
             copyAssetFolder(assetPath + "/" + child, new File(destination, child));
         }
+    }
+
+    private void deleteRecursively(File target) {
+        File[] children = target.listFiles();
+        if (children != null) {
+            for (File child : children) deleteRecursively(child);
+        }
+        // Best effort; the subsequent write reports a useful error if it fails.
+        target.delete();
     }
 
     private void showWebApp() {
