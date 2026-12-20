@@ -20,6 +20,8 @@ class OrbitAPITests(unittest.TestCase):
         cls._temp.cleanup()
 
     def setUp(self):
+        # Keep each test isolated from the application's in-memory rate limiter.
+        orbit_module.app.config["RATE_BUCKETS"] = {}
         with orbit_module.db() as con:
             con.execute("DELETE FROM users")
         self.client = orbit_module.app.test_client()
