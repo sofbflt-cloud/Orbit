@@ -23,7 +23,7 @@ jobs:
   build:
     name: Test, package and build Docker image
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -31,10 +31,8 @@ jobs:
           fetch-depth: 0
           persist-credentials: true
 
-      # The first bootstrap commit stores the original compressed source in
-      # four text fragments. This step restores the real project tree, checks
-      # the archive checksum, removes the fragments and commits the real files
-      # to main. Later runs skip this step because source files already exist.
+      # Retained only for the one-time bootstrap migration. Normal builds use
+      # the complete source tree that is now committed at the repository root.
       - name: Restore full ORBIT source into the repository
         if: ${{ hashFiles('ORBIT_SOURCE.part01.b64') != '' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
         shell: bash
@@ -42,38 +40,25 @@ jobs:
           ARCHIVE_SHA256: 85b4facc52ccafc17bf5f06b778851b1b242ac3af0151dbff17b410da754c584
         run: |
           set -euo pipefail
-
           cp .github/workflows/ci.yml "$RUNNER_TEMP/orbit-ci.yml"
           cat ORBIT_SOURCE.part01.b64 ORBIT_SOURCE.part02.b64 ORBIT_SOURCE.part03.b64 ORBIT_SOURCE.part04.b64 \
             | base64 --decode > "$RUNNER_TEMP/ORBIT_SOURCE.tar.gz"
-
           echo "$ARCHIVE_SHA256  $RUNNER_TEMP/ORBIT_SOURCE.tar.gz" | sha256sum --check
           mkdir -p "$RUNNER_TEMP/orbit-source"
           tar -xzf "$RUNNER_TEMP/ORBIT_SOURCE.tar.gz" -C "$RUNNER_TEMP/orbit-source"
-
           cp -a "$RUNNER_TEMP/orbit-source/." .
           mkdir -p .github/workflows
           cp "$RUNNER_TEMP/orbit-ci.yml" .github/workflows/ci.yml
           rm -f ORBIT_SOURCE.part01.b64 ORBIT_SOURCE.part02.b64 ORBIT_SOURCE.part03.b64 ORBIT_SOURCE.part04.b64
-
           cat > SOURCE_ARCHIVE.md <<'EOF'
           # ORBIT source archive
 
           The full application source is stored directly in this repository.
-          The GitHub Actions workflow validates the code, runs the test suite,
-          builds the Docker image and uploads downloadable build artifacts.
+          GitHub Actions validates the code, runs tests, builds and smoke-tests
+          the Docker image, and uploads release artifacts.
 
-          ## Local run
-
-          See [README.md](README.md) for installation, configuration, Docker,
-          security and integration instructions.
-
-          ## Rebuild
-
-          Open the repository's **Actions** tab and run **ORBIT — Build and Verify**,
-          or push a commit to the `main` branch.
+          See [README.md](README.md) for setup and deployment instructions.
           EOF
-
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
@@ -108,6 +93,7 @@ jobs:
 
       - name: Check required release files
         run: |
+          set -euo pipefail
           test -s orbit/app.py
           test -s orbit/static/index.html
           test -s orbit/static/styles.css
@@ -133,8 +119,78 @@ jobs:
 
       - name: Verify built Docker image
         run: |
+          set -euo pipefail
           docker load --input /tmp/orbit-image.tar
-          docker image inspect orbit-workspace:ci --format '{{.Os}}/{{.Architecture}}'
+          docker image inspect orbit-workspace:ci --format '{{.Os}}/{{.Architecture}}' | grep -Fx 'linux/amd64'
+
+      - name: Smoke-test the production container
+        shell: bash
+        run: |
+          set -euo pipefail
+          ORBIT_CI_SECRET="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')"
+          docker run --detach --name orbit-smoke \
+            --publish 127.0.0.1:18000:8000 \
+            --env ORBIT_SECRET_KEY="$ORBIT_CI_SECRET" \
+            --env ORBIT_ENV=production \
+            --env ORBIT_COOKIE_SECURE=0 \
+            --env ORBIT_DATABASE=/tmp/orbit-smoke.sqlite3 \
+            orbit-workspace:ci
+          trap 'docker logs orbit-smoke || true; docker rm -f orbit-smoke || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:18000/api/health > "$RUNNER_TEMP/orbit-health.json"; then
+              break
+            fi
+            if [ "$attempt" -eq 30 ]; then
+              cat "$RUNNER_TEMP/orbit-health.json" || true
+              exit 1
+            fi
+            sleep 2
+          done
+          python - <<'PY'
+          import requests
+
+          base = "http://127.0.0.1:18000"
+          session = requests.Session()
+          health = session.get(f"{base}/api/health", timeout=10)
+          assert health.status_code == 200, health.text
+          assert health.json().get("database") == "connected", health.text
+
+          registered = session.post(
+              f"{base}/api/auth/register",
+              json={
+                  "email": "orbit-ci@example.com",
+                  "display_name": "ORBIT CI",
+                  "password": "CI-smoke-password-2026",
+              },
+              timeout=10,
+          )
+          assert registered.status_code == 201, registered.text
+          csrf = registered.json()["csrf_token"]
+          headers = {"X-CSRF-Token": csrf}
+
+          project = session.post(
+              f"{base}/api/projects",
+              json={"name": "CI smoke project", "description": "Container runtime test"},
+              headers=headers,
+              timeout=10,
+          )
+          assert project.status_code == 201, project.text
+          project_id = project.json()["project"]["id"]
+
+          task = session.post(
+              f"{base}/api/projects/{project_id}/tasks",
+              json={"title": "Verify live container"},
+              headers=headers,
+              timeout=10,
+          )
+          assert task.status_code == 201, task.text
+
+          dashboard = session.get(f"{base}/api/dashboard", timeout=10)
+          assert dashboard.status_code == 200, dashboard.text
+          assert dashboard.json()["counts"]["projects"] == 1
+          assert dashboard.json()["counts"]["tasks_open"] == 1
+          print("ORBIT production container smoke test passed.")
+          PY
 
       - name: Package complete source
         run: |
@@ -152,6 +208,14 @@ jobs:
           retention-days: 30
           compression-level: 0
 
+      - name: Publish tagged GitHub Release
+        if: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') }}
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ORBIT-${{ github.sha }}.zip
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+
       - name: Log in to GitHub Container Registry
         if: ${{ github.event_name != 'pull_request' }}
         uses: docker/login-action@v4
@@ -160,7 +224,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Publish image to GitHub Container Registry
+      - name: Publish multi-architecture image to GitHub Container Registry
         id: publish-ghcr
         if: ${{ github.event_name != 'pull_request' }}
         continue-on-error: true
@@ -168,13 +232,17 @@ jobs:
         with:
           context: .
           file: ./Dockerfile
-          platforms: linux/amd64
+          platforms: linux/amd64,linux/arm64
           push: true
           tags: |
             ghcr.io/${{ github.repository_owner }}/orbit:latest
+            ghcr.io/${{ github.repository_owner }}/orbit:main
             ghcr.io/${{ github.repository_owner }}/orbit:sha-${{ github.sha }}
+            ghcr.io/${{ github.repository_owner }}/orbit:${{ github.ref_name }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+          sbom: true
+          provenance: true
 
       - name: Write build summary
         if: always()
@@ -185,14 +253,18 @@ jobs:
           {
             echo "## ORBIT build result"
             echo
-            echo "- Source tests: completed before packaging."
-            echo '- Docker image: built for linux/amd64 and verified locally.'
+            echo "- Python compilation, unit tests and JavaScript syntax: passed before Docker packaging."
+            echo "- Docker image: built for linux/amd64, loaded and runtime-smoke-tested."
             echo "- Source bundle and Docker image TAR: uploaded as this run's artifact."
             if [ "$GHCR_OUTCOME" = "success" ]; then
-              printf -- '- Container registry: ghcr.io/%s/orbit:latest\\n' "${GITHUB_REPOSITORY_OWNER,,}"
+              echo "- Multi-architecture container published to ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/orbit."
+              echo "- Architectures: linux/amd64 and linux/arm64."
             elif [ "$GHCR_OUTCOME" = "failure" ]; then
-              echo "- Container registry push was not accepted; use the Docker TAR artifact instead."
+              echo "- Container registry push failed; use the Docker TAR artifact attached to this run."
             else
               echo "- Container registry publish: skipped."
+            fi
+            if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+              echo "- Tagged GitHub Release is published with the source ZIP."
             fi
           } >> "$GITHUB_STEP_SUMMARY"
