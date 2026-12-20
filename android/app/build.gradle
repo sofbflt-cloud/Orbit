@@ -29,13 +29,6 @@ android {
         }
     }
 
-    sourceSets {
-        main {
-            // Include the existing Flask package directly from the repository.
-            python.srcDir("../../")
-        }
-    }
-
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
@@ -45,11 +38,18 @@ android {
 chaquopy {
     defaultConfig {
         version = "3.12"
+        buildPython("python3.12")
         pip {
             install("Flask==3.1.2")
             install("requests==2.32.5")
             // Chaquopy's Android-compatible wheel; keep this pinned for reproducible builds.
             install("cryptography==42.0.8")
+        }
+    }
+    sourceSets {
+        main {
+            // Include the existing Flask package directly from the repository.
+            srcDir("../../")
         }
     }
 }
